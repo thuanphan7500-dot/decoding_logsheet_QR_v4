@@ -46,7 +46,7 @@
     <label class="hint"><input type="file" id="pic2" accept="image/*" capture="environment" style="position:absolute;left:-9999px;opacity:0"><span style="display:inline-block;line-height:40px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;font-weight:600;color:var(--ink)">📸 Chụp ảnh mới</span></label>
     <span class="hint">hoặc kéo-thả / dán nhiều ảnh vào trang</span><span id="scancount" class="hint"></span>
   </div>
-  <div class="scanbox" id="scanbox"><video id="vid" playsinline muted></video><canvas id="cv" style="display:none"></canvas><div id="scanmsg"></div></div>
+  <div class="scanbox" id="scanbox"><video id="vid" playsinline muted></video><div id="okflash" style="display:none;position:absolute;left:0;right:0;top:0;bottom:30px;align-items:center;justify-content:center;flex-direction:column;background:rgba(31,122,77,.78);color:#fff;border-radius:8px;font-weight:700;pointer-events:none"><div style="font-size:84px;line-height:1">OK ✓</div><div id="okflash2" style="font-size:20px;margin-top:6px"></div></div><canvas id="cv" style="display:none"></canvas><div id="scanmsg"></div></div>
   <textarea id="inp" placeholder="Dán nội dung các mã QR vào đây, mỗi mã một dòng:
 L1|ab12c|1|3|...
 L1|ab12c|2|3|...
@@ -10956,9 +10956,24 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     const cur=inp.value.replace(/\s+$/,''); inp.value=(cur?cur+'\n':'')+text+'\n';
     beep(); return true;
   }
+
+  let okTimer=null;
+  function sayOK(done){
+    const f=document.getElementById('okflash'), f2=document.getElementById('okflash2'), p=progress();
+    f2.textContent=p.N?(p.have+' / '+p.N+(done?' — ĐỦ MÃ':'')):''; f.style.display='flex';
+    clearTimeout(okTimer); okTimer=setTimeout(function(){ f.style.display='none'; }, done?1600:700);
+    try{
+      if('speechSynthesis' in window){
+        speechSynthesis.cancel();
+        const u=new SpeechSynthesisUtterance('OK'); u.lang='en-US'; u.rate=1.1; u.volume=1;
+        speechSynthesis.speak(u);
+      }
+    }catch(e){}
+  }
   function handle(text){
     const r=accept(text); if(r===false) return;
     const p=refresh();
+    if(r===true) sayOK(p.N&&!p.miss.length&&p.ids===1);
     if(r===true) msg.textContent=p.N?('Đã nhận mã '+p.have+'/'+p.N+(p.miss.length?'. Quét mã tiếp theo…':'. Đủ mã!')):'Đã nhận.';
     if(p.N&&!p.miss.length&&p.ids===1){ stop(); msg.textContent='Đủ '+p.N+' mã. Bấm "Dựng file Excel".'; document.getElementById('btn').focus(); }
   }
